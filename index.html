@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encontre a raça do seu cão</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f7efe4;
+            --bg-soft: #fff8ef;
+            --panel: #ffffff;
+            --ink: #263238;
+            --muted: #68747c;
+            --accent: #0f8b8d;
+            --accent-dark: #0a6f71;
+            --danger: #c4493d;
+            --danger-dark: #9f332b;
+            --line: #eadfce;
+            --shadow: 0 18px 50px rgba(68, 50, 28, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Nunito Sans", "Trebuchet MS", sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at top left, rgba(15, 139, 141, 0.18), transparent 34rem),
+                linear-gradient(135deg, #fff9f0 0%, var(--bg) 48%, #e7f4f1 100%);
+        }
+
+        .app-shell {
+            width: min(1120px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 36px 0;
+        }
+
+        .app-header {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .eyebrow {
+            color: var(--accent-dark);
+            font-size: 13px;
+            font-weight: 800;
+            margin: 0 0 6px;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            color: var(--ink);
+            font-size: clamp(32px, 5vw, 56px);
+            line-height: 1;
+            margin: 0;
+        }
+
+        .header-copy {
+            color: var(--muted);
+            font-size: 17px;
+            line-height: 1.5;
+            margin: 12px 0 0;
+            max-width: 620px;
+        }
+
+        .status-pill {
+            align-items: center;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(15, 139, 141, 0.24);
+            border-radius: 999px;
+            color: var(--accent-dark);
+            display: inline-flex;
+            font-size: 14px;
+            font-weight: 800;
+            min-height: 42px;
+            padding: 10px 16px;
+            white-space: nowrap;
+        }
+
+        .workspace {
+            display: grid;
+            gap: 20px;
+            grid-template-columns: minmax(0, 1.4fr) minmax(320px, 0.8fr);
+        }
+
+        .preview-panel,
+        .side-panel {
+            background: rgba(255, 255, 255, 0.84);
+            border: 1px solid rgba(234, 223, 206, 0.86);
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+
+        .preview-panel {
+            min-height: 440px;
+            padding: 20px;
+        }
+
+        .side-panel {
+            padding: 22px;
+        }
+
+        #webcam-container,
+        #image-container {
+            align-items: center;
+            background:
+                linear-gradient(45deg, rgba(15, 139, 141, 0.08) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(15, 139, 141, 0.08) 25%, transparent 25%),
+                var(--bg-soft);
+            background-position: 0 0, 0 12px;
+            background-size: 24px 24px;
+            border: 1px dashed rgba(15, 139, 141, 0.36);
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            min-height: 400px;
+            overflow: hidden;
+        }
+
+        #webcam-container:empty::before,
+        #image-container:empty::before {
+            color: var(--muted);
+            content: "A camera ou a imagem enviada aparece aqui";
+            font-size: 17px;
+            font-weight: 700;
+            text-align: center;
+            width: min(280px, 80%);
+        }
+
+        #image-container {
+            display: none;
+        }
+
+        .preview-panel.image-mode #webcam-container,
+        .preview-panel.webcam-mode #image-container,
+        #webcam-container:not(:empty) + #image-container {
+            display: none;
+        }
+
+        .preview-panel.image-mode #image-container {
+            display: flex;
+        }
+
+        #webcam-container canvas,
+        #image-container img {
+            border-radius: 8px;
+            display: block;
+            max-height: 380px;
+            max-width: 100%;
+            object-fit: contain;
+            width: auto;
+        }
+
+        #upload-container {
+            display: grid;
+            gap: 10px;
+            margin: 18px 0 0;
+        }
+
+        .control-title,
+        .results-title {
+            font-size: 18px;
+            font-weight: 800;
+            margin: 0 0 12px;
+        }
+
+        #image-upload {
+            height: 1px;
+            opacity: 0;
+            position: absolute;
+            width: 1px;
+        }
+
+        .upload-label {
+            background: var(--bg-soft);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            color: var(--ink);
+            cursor: pointer;
+            display: block;
+            font: inherit;
+            font-weight: 800;
+            padding: 10px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .upload-label:hover {
+            border-color: rgba(15, 139, 141, 0.5);
+            color: var(--accent-dark);
+        }
+
+        .actions {
+            display: grid;
+            gap: 10px;
+            grid-template-columns: 1fr;
+        }
+
+        #label-container {
+            display: grid;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        #label-container .prediction-card {
+            background: var(--bg-soft);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 13px;
+        }
+
+        .prediction-row {
+            display: grid;
+            gap: 8px;
+        }
+
+        .prediction-line {
+            align-items: center;
+            display: flex;
+            gap: 12px;
+            justify-content: space-between;
+        }
+
+        .prediction-name {
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        .prediction-value {
+            color: var(--accent-dark);
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .confidence-track {
+            background: rgba(15, 139, 141, 0.14);
+            border-radius: 999px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .confidence-bar {
+            background: linear-gradient(90deg, #f6ae2d, var(--accent));
+            border-radius: inherit;
+            display: block;
+            height: 100%;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font: inherit;
+            font-size: 16px;
+            font-weight: 800;
+            min-height: 48px;
+            padding: 12px 16px;
+            transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+        }
+
+        #start-btn {
+            background-color: var(--accent);
+            box-shadow: 0 10px 20px rgba(15, 139, 141, 0.22);
+        }
+
+        #stop-btn {
+            background-color: var(--danger);
+            box-shadow: 0 10px 20px rgba(196, 73, 61, 0.18);
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        #start-btn:hover {
+            background-color: var(--accent-dark);
+        }
+
+        #stop-btn:hover {
+            background-color: var(--danger-dark);
+        }
+
+        button:disabled {
+            background-color: #b8c4c3;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #error-message {
+            background-color: #fff0ed;
+            border: 1px solid rgba(196, 73, 61, 0.22);
+            border-radius: 8px;
+            color: var(--danger-dark);
+            display: none;
+            font-weight: bold;
+            margin: 0 0 14px;
+            padding: 14px;
+        }
+
+        #status-message {
+            color: inherit;
+        }
+
+        .results-empty {
+            color: var(--muted);
+            font-weight: 700;
+            margin: 0;
+        }
+
+        @media (max-width: 860px) {
+            .app-header,
+            .workspace {
+                display: block;
+            }
+
+            .status-pill {
+                margin-top: 18px;
+                white-space: normal;
+            }
+
+            .side-panel {
+                margin-top: 18px;
+            }
+
+            #webcam-container,
+            #image-container {
+                min-height: 340px;
+            }
+
+            .actions {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <header class="app-header">
+            <div>
+                <p class="eyebrow">Identificador de Raça</p>
+                <h1>Descubra a raça do seu cão</h1>
+                <p class="header-copy">Compare pela webcam ou envie uma foto para ver as três raças mais prováveis.</p>
+            </div>
+            <div class="status-pill" id="status-message">Pronto para analisar</div>
+        </header>
+
+        <main class="workspace">
+            <section class="preview-panel" id="preview-panel" aria-label="Pré-visualização">
+                <div id="webcam-container"></div>
+                <div id="image-container"></div>
+            </section>
+
+            <aside class="side-panel" aria-label="Controles e resultados">
+                <div id="error-message"></div>
+
+                <p class="control-title">Entrada</p>
+                <div class="actions">
+                    <button type="button" onclick="init()" id="start-btn">Usar webcam</button>
+                    <button type="button" onclick="stop()" id="stop-btn" style="display:none;">Parar</button>
+                </div>
+
+                <div id="upload-container">
+                    <label class="upload-label" for="image-upload">Enviar imagem</label>
+                    <input type="file" id="image-upload" accept="image/*" onchange="predictUploadedImage(event)">
+                </div>
+
+                <p class="results-title">Top 3 raças</p>
+                <div id="label-container">
+                    <p class="results-empty">Os resultados aparecem aqui depois da análise.</p>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    <script type="text/javascript">
+        // API Reference:
+        // https://github.com/googlecreativelab/teachablemachine-community/tree/master/libraries/image
+
+        // Caminho do modelo - ajustado para a raiz do projeto
+        const MODEL_URL = "./";
+
+        let model, webcam, labelContainer, maxPredictions;
+        const maxVisiblePredictions = 3;
+        let isRunning = false;
+
+        function showError(message) {
+            const errorDiv = document.getElementById("error-message");
+            errorDiv.innerHTML = message;
+            errorDiv.style.display = "block";
+            console.error(message);
+        }
+
+        function showStatus(message) {
+            const statusDiv = document.getElementById("status-message");
+            statusDiv.innerHTML = message;
+        }
+
+        function hideError() {
+            document.getElementById("error-message").style.display = "none";
+        }
+
+        async function loadModel() {
+            if (model) return;
+
+            showStatus("Carregando modelo...");
+
+            const modelURL = MODEL_URL + "model.json";
+            const metadataURL = MODEL_URL + "metadata.json";
+
+            try {
+                const modelResponse = await fetch(modelURL);
+                const metadataResponse = await fetch(metadataURL);
+                
+                if (!modelResponse.ok || !metadataResponse.ok) {
+                    throw new Error(`Arquivos não encontrados. Verifique se model.json e metadata.json estão no diretório raiz.`);
+                }
+            } catch (e) {
+                throw new Error(`Erro ao carregar arquivos do modelo: ${e.message}`);
+            }
+
+            showStatus("Carregando modelo e metadados...");
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+            preparePredictionLabels();
+        }
+
+        function preparePredictionLabels() {
+            labelContainer = document.getElementById("label-container");
+            labelContainer.innerHTML = "";
+            for (let i = 0; i < Math.min(maxVisiblePredictions, maxPredictions); i++) {
+                const predictionCard = document.createElement("div");
+                predictionCard.className = "prediction-card";
+                labelContainer.appendChild(predictionCard);
+            }
+        }
+
+        function renderPredictions(predictions) {
+            const sortedPredictions = [...predictions].sort((a, b) => b.probability - a.probability);
+            const visiblePredictions = sortedPredictions.slice(0, maxVisiblePredictions);
+
+            for (let i = 0; i < visiblePredictions.length; i++) {
+                const percentage = (visiblePredictions[i].probability * 100).toFixed(2);
+                labelContainer.childNodes[i].innerHTML = `
+                    <div class="prediction-row">
+                        <div class="prediction-line">
+                            <span class="prediction-name">${visiblePredictions[i].className}</span>
+                            <span class="prediction-value">${percentage}%</span>
+                        </div>
+                        <div class="confidence-track" aria-hidden="true">
+                            <span class="confidence-bar" style="width: ${percentage}%"></span>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Load the image model and setup the webcam
+        async function init() {
+            try {
+                hideError();
+
+                // Verificar suporte a HTTPS/localhost
+                if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                    showError("⚠️ Aviso: A webcam funciona melhor em HTTPS. Se houver problemas, tente usar localhost ou HTTPS.");
+                }
+
+                // Desabilitar botão
+                document.getElementById("start-btn").disabled = true;
+                await loadModel();
+
+                // Configurar webcam
+                showStatus("Solicitando acesso à webcam...");
+                const flip = true; // inverter webcam
+                webcam = new tmImage.Webcam(200, 200, flip);
+                await webcam.setup();
+                await webcam.play();
+                
+                isRunning = true;
+                window.requestAnimationFrame(loop);
+
+                // Adicionar canvas ao DOM
+                document.getElementById("preview-panel").className = "preview-panel webcam-mode";
+                document.getElementById("webcam-container").innerHTML = "";
+                document.getElementById("webcam-container").appendChild(webcam.canvas);
+                document.getElementById("image-container").innerHTML = "";
+                preparePredictionLabels();
+
+                // Atualizar botões
+                document.getElementById("start-btn").style.display = "none";
+                document.getElementById("stop-btn").style.display = "inline-block";
+                showStatus("✅ Modelo carregado e webcam ativa!");
+
+            } catch (error) {
+                showError(`❌ Erro ao inicializar: ${error.message}`);
+                document.getElementById("start-btn").disabled = false;
+            }
+        }
+
+        async function loop() {
+            if (!isRunning) return;
+            
+            try {
+                webcam.update();
+                await predict();
+            } catch (error) {
+                console.error("Erro no loop:", error);
+            }
+            
+            window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            try {
+                const predictions = await model.predict(webcam.canvas);
+                renderPredictions(predictions);
+            } catch (error) {
+                console.error("Erro na predição:", error);
+            }
+        }
+
+        async function predictUploadedImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            try {
+                hideError();
+                if (isRunning) {
+                    stop();
+                }
+
+                await loadModel();
+                showStatus("Analisando imagem enviada...");
+
+                const image = new Image();
+                const imageURL = window.URL.createObjectURL(file);
+
+                image.onload = async () => {
+                    window.URL.revokeObjectURL(imageURL);
+                    try {
+                        document.getElementById("image-container").innerHTML = "";
+                        document.getElementById("image-container").appendChild(image);
+                        document.getElementById("preview-panel").className = "preview-panel image-mode";
+                        preparePredictionLabels();
+
+                        const predictions = await model.predict(image);
+                        renderPredictions(predictions);
+                        showStatus("✅ Imagem analisada!");
+                    } catch (error) {
+                        showError(`❌ Erro ao analisar imagem: ${error.message}`);
+                    }
+                };
+                image.onerror = () => {
+                    window.URL.revokeObjectURL(imageURL);
+                    showError("❌ Não foi possível carregar a imagem selecionada.");
+                };
+                image.src = imageURL;
+            } catch (error) {
+                showError(`❌ Erro ao preparar análise da imagem: ${error.message}`);
+            }
+        }
+
+        function stop() {
+            isRunning = false;
+            if (webcam) {
+                webcam.stop();
+            }
+            document.getElementById("webcam-container").innerHTML = "";
+            document.getElementById("label-container").innerHTML = "";
+            document.getElementById("preview-panel").className = "preview-panel";
+            document.getElementById("start-btn").style.display = "inline-block";
+            document.getElementById("stop-btn").style.display = "none";
+            document.getElementById("start-btn").disabled = false;
+            showStatus("Pronto para analisar");
+        }
+
+        // Cleanup ao sair da página
+        window.addEventListener("beforeunload", () => {
+            if (isRunning) {
+                stop();
+            }
+        });
+    </script>
+</body>
+</html>
